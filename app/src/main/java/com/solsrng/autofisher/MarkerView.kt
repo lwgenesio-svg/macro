@@ -8,7 +8,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
 
-/** Um marcador do editor: toque/segurar (type 'T') ou deslizar (type 'S', com ponto final). */
+/** Item do editor: T toque/segurar, S deslizar (ponto final x2,y2), M andar (x1 = direção), J analógico. */
 class Mk(
     var type: Char,
     var x1: Float,

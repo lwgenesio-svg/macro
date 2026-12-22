@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:theme="@style/AppTheme" android:label="Sol's RNG Auto Fisher"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false">
@@ -10,6 +13,8 @@
             </intent-filter>
         </activity>
         <service android:name=".FloatingControlService" android:exported="false"/>
+        <service android:name=".CaptureService" android:exported="false"
+            android:foregroundServiceType="mediaProjection"/>
         <service android:name=".TapAccessibilityService"
             android:label="Sol's RNG Auto Fisher"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"

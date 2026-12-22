@@ -1,8 +1,9 @@
-# Sol's RNG Auto Fisher v4
+# Sol's RNG Auto Fisher v5
 
-Ciclo: resetar personagem -> ir ao local -> pescar -> resetar -> vender -> resetar -> ir ao local -> pescar...
-Os passos são montados com marcadores arrastáveis (toque, segurar, deslizar) com espera e duração ajustáveis.
+- Captura de tela (MediaProjection) + calibração automática: o app aprende que parte da tela muda durante a pesca.
+- Pesca lendo a tela: lança, reage ao minigame/resultado e detecta inventário cheio.
+- Passos com WASD (arrasta o analógico) e marcadores de toque.
+- Ciclo: resetar -> ir ao local -> pescar -> resetar -> vender -> resetar -> ir ao local...
 
 ## Gerar o APK
-- Android Studio: abra a pasta e use Build > Build APK(s).
-- GitHub: o workflow .github/workflows/build.yml gera o app-debug.apk em Actions > Artifacts.
+GitHub Actions: .github/workflows/build.yml gera o app-debug.apk em Actions > Artifacts.
