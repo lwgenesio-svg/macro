@@ -97,7 +97,7 @@ class CaptureService : Service() {
     }
 
     private fun captureSize(w: Int, h: Int): Pair<Int, Int> =
-        Pair(maxOf(96, w / 6), maxOf(96, h / 6))
+        Pair(maxOf(192, w / 3), maxOf(108, h / 3))
 
     private fun newReader(cw: Int, ch: Int): ImageReader {
         val r = ImageReader.newInstance(cw, ch, PixelFormat.RGBA_8888, 2)
@@ -151,6 +151,7 @@ class CaptureService : Service() {
         val gw = if (landscape) ScreenGrabber.LONG_SIDE else ScreenGrabber.SHORT_SIDE
         val gh = if (landscape) ScreenGrabber.SHORT_SIDE else ScreenGrabber.LONG_SIDE
         val grid = IntArray(gw * gh)
+        val colorGrid = IntArray(gw * gh)
         val limit = buf.limit()
         for (gy in 0 until gh) {
             val y0 = gy * h / gh
@@ -159,6 +160,9 @@ class CaptureService : Service() {
                 val x0 = gx * w / gw
                 val x1 = maxOf(x0 + 1, (gx + 1) * w / gw)
                 var sum = 0
+                var sumR = 0
+                var sumG = 0
+                var sumB = 0
                 var n = 0
                 var y = y0
                 while (y < y1) {
@@ -170,6 +174,7 @@ class CaptureService : Service() {
                             val g = buf.get(o + 1).toInt() and 0xFF
                             val b = buf.get(o + 2).toInt() and 0xFF
                             sum += (r * 299 + g * 587 + b * 114) / 1000
+                            sumR += r; sumG += g; sumB += b
                             n++
                         }
                         x++
@@ -177,9 +182,12 @@ class CaptureService : Service() {
                     y++
                 }
                 grid[gy * gw + gx] = if (n > 0) sum / n else 0
+                colorGrid[gy * gw + gx] = if (n > 0)
+                    (0xFF shl 24) or ((sumR / n) shl 16) or ((sumG / n) shl 8) or (sumB / n)
+                else 0xFF000000.toInt()
             }
         }
-        ScreenGrabber.publish(grid, gw, gh)
+        ScreenGrabber.publish(grid, colorGrid, gw, gh)
     }
 
     override fun onDestroy() {

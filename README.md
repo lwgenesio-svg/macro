@@ -1,14 +1,23 @@
-# Sol's RNG Auto Fisher v5
+# Sol's RNG Auto Fisher v5.3 — minigame experimental
 
-- Captura de tela (MediaProjection) + calibração automática: o app aprende que parte da tela muda durante a pesca.
-- Pesca lendo a tela: lança, reage ao minigame/resultado e detecta inventário cheio.
-- Passos com WASD (arrasta o analógico) e marcadores de toque.
-- Ciclo: resetar -> ir ao local -> pescar -> resetar -> vender -> resetar -> ir ao local...
+Esta versão adiciona uma tentativa de automação visual do minigame de pesca.
 
-## Gerar o APK
-GitHub Actions: .github/workflows/build.yml gera o app-debug.apk em Actions > Artifacts.
+## O que mudou
+- A captura interna passou de 64x36 para 192x108 para melhorar a leitura das faixas finas.
+- O detector procura a faixa móvel no trilho superior por contraste/saturação, sem depender exclusivamente da cor azul.
+- O detector procura o marcador vermelho no trilho inferior.
+- O app envia um toque curto quando o marcador entra na faixa-alvo, com intervalo mínimo para evitar toques contínuos.
+- O bloqueio anti-cancelamento Fish/Exit da v5.2 foi mantido.
 
+## Como testar
+1. Instale a versão compilada pelo workflow Android (ou abra o projeto no Android Studio).
+2. No Moto G35 5G, ative a acessibilidade e a captura de tela.
+3. Abra o jogo em paisagem, na tela de pesca.
+4. Faça a calibração novamente: a grade mudou de resolução nesta versão.
+5. Inicie o Auto Fish e observe o status. Durante o minigame deve aparecer `MINIGAME: acompanhando faixa móvel` e, quando houver alinhamento, `MINIGAME: faixa alinhada • toque automático`.
 
-## Ajuste v5.1
-- Posição padrão do toque de pesca ajustada para o botão Fish na captura de referência em paisagem (x=41,5%, y=75,2%).
-- Se já havia uma posição manual salva, ela continua sendo usada; use “Redefinir” em “Botão pescar” para aplicar a nova posição padrão.
+## Limitações importantes
+- Esta é uma implementação experimental baseada na posição relativa dos trilhos observada nas capturas enviadas (faixa superior perto de 64,5% da altura e marcador inferior perto de 71,2%).
+- A detecção depende do layout/escala do jogo. Se o Roblox mover os trilhos, o detector poderá não encontrá-los.
+- O vídeo enviado não contém uma sequência completa de vários movimentos distintos da faixa; portanto, a lógica ainda precisa ser validada no aparelho real.
+- O projeto-fonte não é um APK instalado. A compilação requer Android Studio/Android SDK ou o workflow GitHub Actions incluído.

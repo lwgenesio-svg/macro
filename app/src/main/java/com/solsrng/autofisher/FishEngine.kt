@@ -97,6 +97,96 @@ class FishEngine(
         return if (n < 6) 0f else c.toFloat() / n
     }
 
+    /** Detecta a cor do botão no ponto Fish: azul = Fish; vermelho = Exit. */
+    private fun fishButtonVisible(f: ScreenGrabber.Frame): Boolean {
+        if (f.colorGrid.isEmpty()) return false
+        val gw = f.gw
+        val gh = f.gh
+        val cx = (Macro.fishX(ctx) * gw).toInt().coerceIn(0, gw - 1)
+        val cy = (Macro.fishY(ctx) * gh).toInt().coerceIn(0, gh - 1)
+        val rx = max(2, (gw * 0.065f).toInt())
+        val ry = max(1, (gh * 0.035f).toInt())
+        var blue = 0
+        var red = 0
+        for (y in (cy - ry).coerceAtLeast(0)..(cy + ry).coerceAtMost(gh - 1)) {
+            for (x in (cx - rx).coerceAtLeast(0)..(cx + rx).coerceAtMost(gw - 1)) {
+                val c = f.colorGrid[y * gw + x]
+                val r = (c shr 16) and 0xFF
+                val g = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                if (b > r * 1.18f && b > g * 1.04f && b > 65) blue++
+                if (r > b * 1.18f && r > g * 1.02f && r > 65) red++
+            }
+        }
+        return blue >= 2 && blue > red
+    }
+
+    /**
+     * Localiza a faixa móvel do minigame. Não depende de azul: procura uma faixa
+     * colorida/mais clara dentro do trilho superior, pois a cor pode mudar.
+     * Coordenadas relativas baseadas na tela de pesca enviada pelo usuário.
+     */
+    private fun movingTargetBand(f: ScreenGrabber.Frame): Pair<Float, Float>? {
+        if (f.colorGrid.isEmpty()) return null
+        val x0 = (f.gw * 0.35f).toInt().coerceIn(0, f.gw - 1)
+        val x1 = (f.gw * 0.65f).toInt().coerceIn(x0 + 1, f.gw - 1)
+        val cy = (f.gh * 0.645f).toInt().coerceIn(1, f.gh - 2)
+        val active = BooleanArray(f.gw)
+        for (x in x0..x1) {
+            var score = 0
+            for (y in (cy - 1)..(cy + 1)) {
+                val c = f.colorGrid[y * f.gw + x]
+                val r = (c shr 16) and 0xFF
+                val g = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                val hi = max(r, max(g, b))
+                val lo = minOf(r, minOf(g, b))
+                // Cor saturada (qualquer matiz) ou faixa clara; ignora o fundo escuro.
+                if (hi > 72 && (hi - lo > 22 || hi > 155)) score++
+            }
+            active[x] = score >= 2
+        }
+        var bestStart = -1
+        var bestEnd = -1
+        var x = x0
+        while (x <= x1) {
+            if (!active[x]) { x++; continue }
+            val start = x
+            while (x <= x1 && active[x]) x++
+            val end = x - 1
+            val width = end - start + 1
+            // Evita bordas e textos: o alvo costuma ocupar uma parte curta do trilho.
+            if (width in 3..(f.gw / 5) && width > bestEnd - bestStart) {
+                bestStart = start
+                bestEnd = end
+            }
+        }
+        if (bestStart < 0) return null
+        return Pair(bestStart.toFloat() / f.gw, (bestEnd + 1).toFloat() / f.gw)
+    }
+
+    /** Detecta a linha vermelha móvel no trilho inferior. */
+    private fun movingReelMarker(f: ScreenGrabber.Frame): Float? {
+        if (f.colorGrid.isEmpty()) return null
+        val x0 = (f.gw * 0.35f).toInt().coerceIn(0, f.gw - 1)
+        val x1 = (f.gw * 0.65f).toInt().coerceIn(x0 + 1, f.gw - 1)
+        val cy = (f.gh * 0.712f).toInt().coerceIn(2, f.gh - 3)
+        var bestX = -1
+        var bestScore = 0
+        for (x in x0..x1) {
+            var score = 0
+            for (y in (cy - 2)..(cy + 2)) {
+                val c = f.colorGrid[y * f.gw + x]
+                val r = (c shr 16) and 0xFF
+                val g = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                if (r > 115 && r > g * 1.35f && r > b * 1.35f) score++
+            }
+            if (score > bestScore) { bestScore = score; bestX = x }
+        }
+        return if (bestScore >= 2 && bestX >= 0) bestX.toFloat() / f.gw else null
+    }
+
     // ------------------------------------------------------------------
     //  Calibração automática
     // ------------------------------------------------------------------
@@ -197,7 +287,10 @@ class FishEngine(
                     }
                 } else {
                     obsFrames.add(f)
-                    if (now - lastReel >= Macro.intervalMs(ctx)) {
+                    if (Macro.hasReelPos(ctx) &&
+                        (kotlin.math.abs(Macro.reelX(ctx) - Macro.fishX(ctx)) > 0.04f ||
+                         kotlin.math.abs(Macro.reelY(ctx) - Macro.fishY(ctx)) > 0.04f) &&
+                        now - lastReel >= Macro.intervalMs(ctx)) {
                         lastReel = now
                         svc.perform(Step('T', Macro.reelX(ctx), Macro.reelY(ctx)), sz[0], sz[1], null)
                     }
@@ -244,12 +337,22 @@ class FishEngine(
         var lastBase = t0
         var fishCount = 0
         var warned = false
+        var awaitingFishCycle = false
+        var sawExitAfterCast = false
+        var fishTapAt = 0L
 
-        fun tapFish() {
+        fun tapFish(f: ScreenGrabber.Frame): Boolean {
+            if (!fishButtonVisible(f)) return false
             TapAccessibilityService.instance?.perform(Step('T', Macro.fishX(ctx), Macro.fishY(ctx)), sz[0], sz[1], null)
+            return true
         }
-        fun tapReel() {
-            TapAccessibilityService.instance?.perform(Step('T', Macro.reelX(ctx), Macro.reelY(ctx)), sz[0], sz[1], null)
+        var lastAutoReelTap = 0L
+        fun tapAtTarget() {
+            // O jogo aceita toque em qualquer ponto; o padrão fica no painel da pesca,
+            // separado do botão Fish/Exit. O usuário pode definir outro ponto em REELPOS.
+            val tx = if (Macro.hasReelPos(ctx)) Macro.reelX(ctx) else 0.50f
+            val ty = if (Macro.hasReelPos(ctx)) Macro.reelY(ctx) else 0.72f
+            TapAccessibilityService.instance?.perform(Step('T', tx, ty), sz[0], sz[1], null)
         }
 
         val tick = object : Runnable {
@@ -262,17 +365,15 @@ class FishEngine(
                     onSell("erro"); return
                 }
                 if (!vision || cal == null) {
-                    tapFish()
-                    status("PESCANDO (intervalo)")
-                    handler.postDelayed(this, interval)
+                    status("SEM CALIBRAÇÃO: ative a leitura visual")
+                    handler.postDelayed(this, 1000)
                     return
                 }
                 val f = ScreenGrabber.fresh()
                 if (f == null || f.gw != cal.gw || f.gh != cal.gh) {
                     if (!warned) { log("Sem imagem compatível da tela. Pescando por intervalo."); warned = true }
-                    tapFish()
-                    status("PESCANDO (sem imagem)")
-                    handler.postDelayed(this, interval)
+                    status("SEM IMAGEM: aguardando captura")
+                    handler.postDelayed(this, 1000)
                     return
                 }
                 val cur = base
@@ -287,6 +388,19 @@ class FishEngine(
                     handler.postDelayed(this, 250)
                     return
                 }
+                val fishVisible = fishButtonVisible(f)
+                if (awaitingFishCycle) {
+                    if (!fishVisible) sawExitAfterCast = true
+                    if (sawExitAfterCast && fishVisible) {
+                        awaitingFishCycle = false
+                        sawExitAfterCast = false
+                        log("Botão Fish voltou; próxima pesca liberada")
+                    } else if (!sawExitAfterCast && now - fishTapAt > 8000L) {
+                        // Se o toque não mudou a tela, permite tentar novamente no botão azul.
+                        awaitingFishCycle = false
+                        log("O botão Fish não mudou; nova tentativa liberada")
+                    }
+                }
                 val a = activity(f, cur, cal, mask(cal.gw, cal.gh))
                 val thr = max(max(0.08f, cal.peak * sens / 100f), cal.idle * 2 + 0.05f)
                 val isBusy = if (busy) a >= thr * 0.6f else a >= thr
@@ -300,21 +414,41 @@ class FishEngine(
                 }
                 status((if (busy) "PESCANDO" else "AGUARDANDO") + " • tela ${(a * 100).toInt()}%")
                 if (busy) {
-                    if (now - lastReel >= interval) { tapReel(); lastReel = now }
+                    val target = movingTargetBand(f)
+                    val marker = movingReelMarker(f)
+                    if (target != null && marker != null) {
+                        val margin = 0.008f
+                        val aligned = marker >= target.first - margin && marker <= target.second + margin
+                        if (aligned && now - lastAutoReelTap >= maxOf(280L, interval / 2L)) {
+                            tapAtTarget()
+                            lastAutoReelTap = now
+                            lastReel = now
+                            status("MINIGAME: faixa alinhada • toque automático")
+                        } else if (!aligned) {
+                            status("MINIGAME: acompanhando faixa móvel")
+                        }
+                    } else {
+                        status("MINIGAME: detectando faixas… mantenha a captura ligada")
+                    }
                     if (now - busySince > maxBusy) {
-                        log("Preso na pesca, tentando recuperar")
-                        tapFish()
+                        log("Aguardando o botão Fish voltar; nenhum toque de cancelamento será enviado")
                         busySince = now
                     }
                 } else {
-                    if (now - lastCast >= 3000L) {
+                    if (!fishVisible || awaitingFishCycle) status("AGUARDANDO BOTÃO FISH (Exit bloqueado)")
+                    if (!awaitingFishCycle && now - lastCast >= 1000L && fishVisible) {
                         if (casts >= 5) {
                             log("Sem resposta ao pescar $casts vezes: inventário cheio?")
                             onSell("cheio"); return
                         }
-                        tapFish()
-                        lastCast = now
-                        casts++
+                        if (tapFish(f)) {
+                            lastCast = now
+                            casts++
+                            awaitingFishCycle = true
+                            sawExitAfterCast = false
+                            fishTapAt = now
+                            log("Botão Fish azul detectado; toque enviado uma vez")
+                        }
                     }
                     if (idleC >= 6 && now - lastBase > 45000L) {
                         base = f.grid.copyOf()
