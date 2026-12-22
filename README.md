@@ -1,4 +1,4 @@
-# Sol's RNG Auto Fisher v2 — macro completo
+# Sol's RNG Auto Fisher v3 — macro completo
 
 Ciclo automático: ir ao local de pesca → pescar → vender → voltar → repetir, com botão flutuante para ativar/desativar.
 

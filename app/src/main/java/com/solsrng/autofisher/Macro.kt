@@ -13,6 +13,17 @@ data class Step(
 ) {
     fun encode() = "$type,$x1,$y1,$x2,$y2,$dur"
 
+    fun describe(): String {
+        fun p(v: Float) = (v * 100).toInt()
+        fun sec(ms: Long) = String.format(java.util.Locale.US, "%.1fs", ms / 1000.0)
+        return when (type) {
+            'T' -> "Toque em (${p(x1)}%, ${p(y1)}%)"
+            'S' -> "Deslizar (${p(x1)}%, ${p(y1)}%) para (${p(x2)}%, ${p(y2)}%) - ${sec(dur)}"
+            'H' -> "Segurar (${p(x1)}%, ${p(y1)}%) - ${sec(dur)}"
+            else -> "Esperar ${sec(dur)}"
+        }
+    }
+
     companion object {
         fun decode(s: String): Step? = try {
             val p = s.split(",")
@@ -42,6 +53,7 @@ object Macro {
         prefs(c).edit().remove(GO).remove(SELL).remove(BACK).remove("fx").remove("fy").apply()
     }
 
+    fun clearFishPos(c: Context) { prefs(c).edit().remove("fx").remove("fy").apply() }
     fun hasFishPos(c: Context) = prefs(c).contains("fx")
     fun fishX(c: Context) = prefs(c).getFloat("fx", 0.5f)
     fun fishY(c: Context) = prefs(c).getFloat("fy", 0.71f)
