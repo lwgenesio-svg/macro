@@ -413,7 +413,7 @@ class MainActivity : Activity() {
         counts[Macro.RESET]?.text = n(Macro.RESET)
         counts[Macro.GO]?.text = n(Macro.GO)
         counts[Macro.SELL]?.text = n(Macro.SELL)
-        counts[Macro.FISHPOS]?.text = if (Macro.hasFishPos(this)) "definido" else "padrão (centro da tela)"
+        counts[Macro.FISHPOS]?.text = if (Macro.hasFishPos(this)) "definido" else "padrão (botão Fish)"
         counts[Macro.REELPOS]?.text = if (Macro.hasReelPos(this)) "definido" else "usa o botão pescar"
         logText.text = Logger.text()
     }

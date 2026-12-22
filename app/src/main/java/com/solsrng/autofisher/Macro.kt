@@ -65,8 +65,8 @@ object Macro {
 
     // ---- pontos de toque ----
     fun hasFishPos(c: Context) = prefs(c).contains("fx")
-    fun fishX(c: Context) = prefs(c).getFloat("fx", 0.5f)
-    fun fishY(c: Context) = prefs(c).getFloat("fy", 0.71f)
+    fun fishX(c: Context) = prefs(c).getFloat("fx", 0.415f)
+    fun fishY(c: Context) = prefs(c).getFloat("fy", 0.752f)
     fun setFishPos(c: Context, x: Float, y: Float) { prefs(c).edit().putFloat("fx", x).putFloat("fy", y).apply() }
     fun clearFishPos(c: Context) { prefs(c).edit().remove("fx").remove("fy").apply() }
 
