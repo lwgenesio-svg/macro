@@ -108,7 +108,7 @@ class MainActivity : Activity() {
         header.addView(icon, LinearLayout.LayoutParams(dp(56), dp(56)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(label("Sol's RNG", 24f, Color.WHITE).apply { setTypeface(typeface, android.graphics.Typeface.BOLD) })
-        titles.addView(label("Auto Fisher • macro completo", 13f, Ui.MUTED))
+        titles.addView(label("Auto Fisher • marcadores e reset", 13f, Ui.MUTED))
         header.addView(titles, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(12) })
         root.addView(header)
 
@@ -139,13 +139,13 @@ class MainActivity : Activity() {
         }, 16)
 
         // ----- gravações -----
-        val rec = card("Gravações")
-        recRow(rec, "1. Ir ao local de pesca", Macro.GO, "EDITAR") { editPhase(Macro.GO, "Ir ao local de pesca") }
-        recRow(rec, "2. Ponto da pesca", Macro.FISHPOS, "REDEFINIR") {
-            Macro.clearFishPos(this); refresh(); toast("Ponto apagado. Grave de novo pelo botão flutuante.")
+        val rec = card("Passos do ciclo")
+        recRow(rec, "1. Resetar personagem", Macro.RESET, "EDITAR") { editPhase(Macro.RESET, "Resetar personagem") }
+        recRow(rec, "2. Ir ao local de pesca", Macro.GO, "EDITAR") { editPhase(Macro.GO, "Ir ao local de pesca") }
+        recRow(rec, "3. Ponto da pesca", Macro.FISHPOS, "REDEFINIR") {
+            Macro.clearFishPos(this); refresh(); toast("Ponto apagado. Defina de novo pelo botão flutuante.")
         }
-        recRow(rec, "3. Vender os peixes", Macro.SELL, "EDITAR") { editPhase(Macro.SELL, "Vender os peixes") }
-        recRow(rec, "4. Voltar à pesca", Macro.BACK, "EDITAR") { editPhase(Macro.BACK, "Voltar à pesca") }
+        recRow(rec, "4. Vender os peixes", Macro.SELL, "EDITAR") { editPhase(Macro.SELL, "Vender os peixes") }
         root.addTop(rec, 18)
 
         // ----- ajustes -----
@@ -156,18 +156,26 @@ class MainActivity : Activity() {
         slider(adj, { "Intervalo entre toques: $it ms" }, 300, 3000, Macro.intervalMs(this).toInt()) {
             Macro.setIntervalMs(this, it)
         }
+        slider(adj, { "Espera após resetar: $it s" }, 1, 15, Macro.resetWaitSec(this)) {
+            Macro.setResetWaitSec(this, it)
+        }
+        slider(adj, { "Opacidade da janela flutuante: $it%" }, 30, 100, Macro.opacity(this)) {
+            Macro.setOpacity(this, it)
+        }
+        adj.addTop(label("A opacidade vale na próxima vez que mostrar o botão flutuante.", 11f, Ui.MUTED), 6)
         root.addTop(adj, 14)
 
         // ----- como usar -----
-        val how = card("Como gravar")
+        val how = card("Como funciona")
         how.addTop(label(
+            "O ciclo sempre parte de um ponto base: o personagem é resetado e depois segue o caminho gravado.\n\n" +
             "1. Mostre o botão flutuante e abra o Sol's RNG.\n" +
-            "2. Comece sempre do mesmo ponto (ex.: ao entrar no jogo).\n" +
-            "3. Toque em ⚙ GRAVAR e grave na ordem: ir ao local, ponto da pesca, vender, voltar.\n" +
-            "4. Com AO VIVO ligado, cada toque também acontece no jogo, então menus abrem e o personagem anda enquanto você grava.\n" +
-            "5. ESPERA AUTO guarda as pausas entre os toques sozinho.\n" +
-            "6. Para andar, deslize no analógico e segure o tempo da caminhada.\n" +
-            "7. Toque em ▶ INICIAR para rodar o ciclo.",
+            "2. Toque em ⚙ EDITAR PASSOS e escolha um passo.\n" +
+            "3. Use + TOQUE e + DESLIZE para criar marcadores numerados e arraste cada um até o lugar certo. O jogo continua funcionando por baixo, então abra o menu do jogo para ver onde colocar.\n" +
+            "4. Toque num marcador para ajustar a espera antes dele e a duração (+ e −; segure para mudar de 1 em 1 segundo).\n" +
+            "5. ▶ TESTAR executa só aquele passo. ✔ SALVAR guarda.\n" +
+            "6. Passo 1: menu do jogo > resetar personagem. Passo 2: caminho do ponto base até a pesca. Passo 3: o ponto onde toca para pescar. Passo 4: caminho até o vendedor e a venda.\n" +
+            "7. ▶ INICIAR roda: resetar, ir, pescar, resetar, vender, resetar, ir, pescar...",
             13f, Color.LTGRAY), 10)
         root.addTop(how, 14)
 
@@ -175,13 +183,13 @@ class MainActivity : Activity() {
         root.addTop(smallButton("LIMPAR TODAS AS GRAVAÇÕES") {
             AlertDialog.Builder(this)
                 .setTitle("Limpar gravações?")
-                .setMessage("Isso apaga os 4 passos gravados.")
+                .setMessage("Isso apaga todos os passos gravados.")
                 .setPositiveButton("Apagar") { _, _ -> Macro.clearAll(this); refresh() }
                 .setNegativeButton("Cancelar", null)
                 .show()
         }, 18)
         root.addTop(label("Macros podem violar as regras do Roblox e levar a punição da conta. Use por sua conta e risco.", 11f, Ui.MUTED), 14)
-        root.addTop(label("v3.0", 11f, Ui.MUTED).apply { gravity = Gravity.CENTER }, 8)
+        root.addTop(label("v4.0", 11f, Ui.MUTED).apply { gravity = Gravity.CENTER }, 8)
 
         setContentView(ScrollView(this).apply { addView(root); setBackgroundColor(Ui.BG) })
     }
@@ -216,9 +224,9 @@ class MainActivity : Activity() {
             val c = Macro.load(this, k).count { it.type != 'W' }
             return if (c == 0) "não gravado" else "$c passos gravados"
         }
+        counts[Macro.RESET]?.text = n(Macro.RESET)
         counts[Macro.GO]?.text = n(Macro.GO)
         counts[Macro.SELL]?.text = n(Macro.SELL)
-        counts[Macro.BACK]?.text = n(Macro.BACK)
-        counts[Macro.FISHPOS]?.text = if (Macro.hasFishPos(this)) "definido" else "padrão (centro da tela)"
+                counts[Macro.FISHPOS]?.text = if (Macro.hasFishPos(this)) "definido" else "padrão (centro da tela)"
     }
 }

@@ -35,9 +35,9 @@ data class Step(
 }
 
 object Macro {
-    const val GO = "go"        // ir até o local de pesca
-    const val SELL = "sell"    // ir vender e vender os peixes
-    const val BACK = "back"    // voltar ao local de pesca
+    const val RESET = "reset"  // resetar o personagem (volta ao ponto base)
+    const val GO = "go"        // do ponto base até o local de pesca
+    const val SELL = "sell"    // do ponto base até o vendedor + vender
     const val FISHPOS = "fishpos"
 
     private fun prefs(c: Context) = c.getSharedPreferences("macro", Context.MODE_PRIVATE)
@@ -50,7 +50,7 @@ object Macro {
     }
 
     fun clearAll(c: Context) {
-        prefs(c).edit().remove(GO).remove(SELL).remove(BACK).remove("fx").remove("fy").apply()
+        prefs(c).edit().remove(RESET).remove(GO).remove(SELL).remove("fx").remove("fy").apply()
     }
 
     fun clearFishPos(c: Context) { prefs(c).edit().remove("fx").remove("fy").apply() }
@@ -63,6 +63,12 @@ object Macro {
 
     fun intervalMs(c: Context) = prefs(c).getInt("interval", 900).toLong()
     fun setIntervalMs(c: Context, v: Int) { prefs(c).edit().putInt("interval", v).apply() }
+
+    fun resetWaitSec(c: Context) = prefs(c).getInt("resetWait", 5)
+    fun setResetWaitSec(c: Context, v: Int) { prefs(c).edit().putInt("resetWait", v).apply() }
+
+    fun opacity(c: Context) = prefs(c).getInt("opacity", 90)
+    fun setOpacity(c: Context, v: Int) { prefs(c).edit().putInt("opacity", v).apply() }
 
     fun fishMinutes(c: Context) = prefs(c).getInt("fishMin", 5)
     fun setFishMinutes(c: Context, v: Int) { prefs(c).edit().putInt("fishMin", v).apply() }
