@@ -121,72 +121,6 @@ class FishEngine(
         return blue >= 2 && blue > red
     }
 
-    /**
-     * Localiza a faixa móvel do minigame. Não depende de azul: procura uma faixa
-     * colorida/mais clara dentro do trilho superior, pois a cor pode mudar.
-     * Coordenadas relativas baseadas na tela de pesca enviada pelo usuário.
-     */
-    private fun movingTargetBand(f: ScreenGrabber.Frame): Pair<Float, Float>? {
-        if (f.colorGrid.isEmpty()) return null
-        val x0 = (f.gw * 0.35f).toInt().coerceIn(0, f.gw - 1)
-        val x1 = (f.gw * 0.65f).toInt().coerceIn(x0 + 1, f.gw - 1)
-        val cy = (f.gh * 0.645f).toInt().coerceIn(1, f.gh - 2)
-        val active = BooleanArray(f.gw)
-        for (x in x0..x1) {
-            var score = 0
-            for (y in (cy - 1)..(cy + 1)) {
-                val c = f.colorGrid[y * f.gw + x]
-                val r = (c shr 16) and 0xFF
-                val g = (c shr 8) and 0xFF
-                val b = c and 0xFF
-                val hi = max(r, max(g, b))
-                val lo = minOf(r, minOf(g, b))
-                // Cor saturada (qualquer matiz) ou faixa clara; ignora o fundo escuro.
-                if (hi > 72 && (hi - lo > 22 || hi > 155)) score++
-            }
-            active[x] = score >= 2
-        }
-        var bestStart = -1
-        var bestEnd = -1
-        var x = x0
-        while (x <= x1) {
-            if (!active[x]) { x++; continue }
-            val start = x
-            while (x <= x1 && active[x]) x++
-            val end = x - 1
-            val width = end - start + 1
-            // Evita bordas e textos: o alvo costuma ocupar uma parte curta do trilho.
-            if (width in 3..(f.gw / 5) && width > bestEnd - bestStart) {
-                bestStart = start
-                bestEnd = end
-            }
-        }
-        if (bestStart < 0) return null
-        return Pair(bestStart.toFloat() / f.gw, (bestEnd + 1).toFloat() / f.gw)
-    }
-
-    /** Detecta a linha vermelha móvel no trilho inferior. */
-    private fun movingReelMarker(f: ScreenGrabber.Frame): Float? {
-        if (f.colorGrid.isEmpty()) return null
-        val x0 = (f.gw * 0.35f).toInt().coerceIn(0, f.gw - 1)
-        val x1 = (f.gw * 0.65f).toInt().coerceIn(x0 + 1, f.gw - 1)
-        val cy = (f.gh * 0.712f).toInt().coerceIn(2, f.gh - 3)
-        var bestX = -1
-        var bestScore = 0
-        for (x in x0..x1) {
-            var score = 0
-            for (y in (cy - 2)..(cy + 2)) {
-                val c = f.colorGrid[y * f.gw + x]
-                val r = (c shr 16) and 0xFF
-                val g = (c shr 8) and 0xFF
-                val b = c and 0xFF
-                if (r > 115 && r > g * 1.35f && r > b * 1.35f) score++
-            }
-            if (score > bestScore) { bestScore = score; bestX = x }
-        }
-        return if (bestScore >= 2 && bestX >= 0) bestX.toFloat() / f.gw else null
-    }
-
     // ------------------------------------------------------------------
     //  Calibração automática
     // ------------------------------------------------------------------
@@ -346,13 +280,11 @@ class FishEngine(
             TapAccessibilityService.instance?.perform(Step('T', Macro.fishX(ctx), Macro.fishY(ctx)), sz[0], sz[1], null)
             return true
         }
-        var lastAutoReelTap = 0L
-        fun tapAtTarget() {
-            // O jogo aceita toque em qualquer ponto; o padrão fica no painel da pesca,
-            // separado do botão Fish/Exit. O usuário pode definir outro ponto em REELPOS.
-            val tx = if (Macro.hasReelPos(ctx)) Macro.reelX(ctx) else 0.50f
-            val ty = if (Macro.hasReelPos(ctx)) Macro.reelY(ctx) else 0.72f
-            TapAccessibilityService.instance?.perform(Step('T', tx, ty), sz[0], sz[1], null)
+        fun canTapReel(): Boolean = Macro.hasReelPos(ctx) &&
+            (kotlin.math.abs(Macro.reelX(ctx) - Macro.fishX(ctx)) > 0.04f ||
+             kotlin.math.abs(Macro.reelY(ctx) - Macro.fishY(ctx)) > 0.04f)
+        fun tapReel() {
+            if (canTapReel()) TapAccessibilityService.instance?.perform(Step('T', Macro.reelX(ctx), Macro.reelY(ctx)), sz[0], sz[1], null)
         }
 
         val tick = object : Runnable {
@@ -414,22 +346,7 @@ class FishEngine(
                 }
                 status((if (busy) "PESCANDO" else "AGUARDANDO") + " • tela ${(a * 100).toInt()}%")
                 if (busy) {
-                    val target = movingTargetBand(f)
-                    val marker = movingReelMarker(f)
-                    if (target != null && marker != null) {
-                        val margin = 0.008f
-                        val aligned = marker >= target.first - margin && marker <= target.second + margin
-                        if (aligned && now - lastAutoReelTap >= maxOf(280L, interval / 2L)) {
-                            tapAtTarget()
-                            lastAutoReelTap = now
-                            lastReel = now
-                            status("MINIGAME: faixa alinhada • toque automático")
-                        } else if (!aligned) {
-                            status("MINIGAME: acompanhando faixa móvel")
-                        }
-                    } else {
-                        status("MINIGAME: detectando faixas… mantenha a captura ligada")
-                    }
+                    if (canTapReel() && now - lastReel >= interval) { tapReel(); lastReel = now }
                     if (now - busySince > maxBusy) {
                         log("Aguardando o botão Fish voltar; nenhum toque de cancelamento será enviado")
                         busySince = now

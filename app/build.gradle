@@ -9,8 +9,8 @@ android {
         applicationId 'com.solsrng.autofisher'
         minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName '5.3'
+        versionCode 6
+        versionName '6.0-beta1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

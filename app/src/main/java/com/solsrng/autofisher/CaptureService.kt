@@ -56,7 +56,7 @@ class CaptureService : Service() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(NotificationChannel("capture", "Captura de tela", NotificationManager.IMPORTANCE_LOW))
         val n = Notification.Builder(this, "capture")
-            .setContentTitle("Sol's RNG Auto Fisher")
+            .setContentTitle("Genlw macro mobile")
             .setContentText("Lendo a tela para pescar")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setOngoing(true)
@@ -97,7 +97,7 @@ class CaptureService : Service() {
     }
 
     private fun captureSize(w: Int, h: Int): Pair<Int, Int> =
-        Pair(maxOf(192, w / 3), maxOf(108, h / 3))
+        Pair(maxOf(96, w / 6), maxOf(96, h / 6))
 
     private fun newReader(cw: Int, ch: Int): ImageReader {
         val r = ImageReader.newInstance(cw, ch, PixelFormat.RGBA_8888, 2)

@@ -49,7 +49,7 @@ class MainActivity : Activity() {
     private fun label(s: String, size: Float = 14f, color: Int = Ui.TEXT) =
         TextView(this).apply { text = s; textSize = size; setTextColor(color) }
 
-    private fun bigButton(s: String, bg: Int = Ui.ACCENT, fg: Int = Color.parseColor("#04212A"), onClick: () -> Unit) =
+    private fun bigButton(s: String, bg: Int = Ui.ACCENT, fg: Int = Color.WHITE, onClick: () -> Unit) =
         Button(this).apply {
             text = s; textSize = 15f; setTextColor(fg); isAllCaps = false
             setTypeface(typeface, Typeface.BOLD)
@@ -150,8 +150,8 @@ class MainActivity : Activity() {
         icon.setImageResource(R.mipmap.ic_launcher)
         header.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(label("Sol's RNG Auto Fisher", 20f).apply { setTypeface(typeface, Typeface.BOLD) })
-        titles.addView(label("pesca lendo a tela • v5.0", 12f, Ui.MUTED))
+        titles.addView(label("Genlw macro mobile", 20f).apply { setTypeface(typeface, Typeface.BOLD) })
+        titles.addView(label("v6.0 • edição natalina", 12f, Ui.MUTED))
         header.addView(titles, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(12) })
         screen.addView(header)
 
@@ -306,7 +306,7 @@ class MainActivity : Activity() {
         pages.forEachIndexed { idx, p -> p.visibility = if (idx == i) View.VISIBLE else View.GONE }
         tabs.forEachIndexed { idx, t ->
             val sel = idx == i
-            t.setTextColor(if (sel) Color.parseColor("#04212A") else Ui.MUTED)
+            t.setTextColor(if (sel) Color.WHITE else Ui.MUTED)
             t.setTypeface(null, if (sel) Typeface.BOLD else Typeface.NORMAL)
             t.background = if (sel) Ui.rounded(Ui.ACCENT, dp(12).toFloat()) else null
         }

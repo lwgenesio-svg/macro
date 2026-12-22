@@ -6,8 +6,8 @@ import android.os.SystemClock
 object ScreenGrabber {
     class Frame(val grid: IntArray, val colorGrid: IntArray, val gw: Int, val gh: Int, val t: Long)
 
-    const val LONG_SIDE = 192
-    const val SHORT_SIDE = 108
+    const val LONG_SIDE = 64
+    const val SHORT_SIDE = 36
 
     @Volatile var latest: Frame? = null
     @Volatile var active = false

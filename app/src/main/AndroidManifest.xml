@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <application android:theme="@style/AppTheme" android:label="Sol's RNG Auto Fisher"
+    <application android:theme="@style/AppTheme" android:label="Genlw macro mobile"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false">
         <activity android:name=".MainActivity" android:screenOrientation="unspecified" android:exported="true">
@@ -16,7 +16,7 @@
         <service android:name=".CaptureService" android:exported="false"
             android:foregroundServiceType="mediaProjection"/>
         <service android:name=".TapAccessibilityService"
-            android:label="Sol's RNG Auto Fisher"
+            android:label="Genlw macro mobile"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="false">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
