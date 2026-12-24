@@ -13,6 +13,11 @@ import android.util.DisplayMetrics
 import android.view.Display
 
 class Frame(val w: Int, val h: Int, private val data: ByteArray, private val row: Int) {
+    fun bitmap(): android.graphics.Bitmap {
+        val b = android.graphics.Bitmap.createBitmap(row / 4, h, android.graphics.Bitmap.Config.ARGB_8888)
+        b.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(data.copyOf(row * h)))
+        return android.graphics.Bitmap.createBitmap(b, 0, 0, w, h)
+    }
     fun rgb(x: Int, y: Int): IntArray {
         val i = y.coerceIn(0, h - 1) * row + x.coerceIn(0, w - 1) * 4
         return intArrayOf(data[i].toInt() and 255, data[i + 1].toInt() and 255, data[i + 2].toInt() and 255)
@@ -32,7 +37,7 @@ class CaptureService : Service() {
         if (i == null) return START_NOT_STICKY
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel("c", "Macro", NotificationManager.IMPORTANCE_LOW))
-        val n = Notification.Builder(this, "c").setContentTitle("Fisch Macro capturando a tela")
+        val n = Notification.Builder(this, "c").setContentTitle("Isca Auto capturando a tela")
             .setSmallIcon(android.R.drawable.ic_menu_view).build()
         startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         @Suppress("DEPRECATION") val data = i.getParcelableExtra<Intent>("data")!!

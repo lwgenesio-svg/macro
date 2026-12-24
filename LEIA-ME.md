@@ -1,4 +1,4 @@
-# Fisch Macro (Android 10+)
+# Isca Auto (Android 10+)
 
 ## Gerar o APK
 - PC: abra a pasta no Android Studio e use Build > Build APK.

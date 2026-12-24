@@ -10,7 +10,11 @@ import android.widget.LinearLayout
 class MainActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(48, 96, 48, 48) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(48, 96, 48, 48); setBackgroundColor(0xFF0B3D5C.toInt()) }
+        fun label(t: String, size: Float) = box.addView(android.widget.TextView(this).apply {
+            text = t; textSize = size; setTextColor(-1); setPadding(0, 0, 0, 32) })
+        label("🎣 Isca Auto", 30f)
+        label("Siga os passos 1 e 2, abra o Fisch e calibre com a barra de pesca visível.", 16f)
         fun button(t: String, f: () -> Unit) = box.addView(Button(this).apply { text = t; setOnClickListener { f() } })
         button("1. Ativar acessibilidade") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         button("2. Permitir captura da tela") {
